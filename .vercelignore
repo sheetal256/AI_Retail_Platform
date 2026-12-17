@@ -8,7 +8,10 @@ artifacts/
 *.db
 *.sqlite
 *.joblib
+!data/model_cache.joblib
 .env
+.env.local
+.env*.local
 docs/
 tests/
 data/uploaded_retail_inventory.csv

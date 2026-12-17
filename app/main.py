@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
 import socket
+import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -68,15 +70,28 @@ class AppState:
         self.engine = ForecastingEngine(
             cache_path=self.settings.model_cache_path,
             enable_lstm=self.settings.enable_lstm,
+            fallback_cache_path=BASE_DIR / "data" / "model_cache.joblib",
         )
         self.assistant = RetailAssistant(self.settings)
         self.dataset: DatasetBundle | None = None
         self.startup_error: str | None = None
         self.explicit_data_path = data_path
+        self._init_lock = threading.Lock()
+
+    def ensure_auth_ready(self) -> None:
+        ensure_demo_user(self.db)
+
+    def ensure_initialized(self) -> None:
+        if self.dataset is not None and self.engine.bundle is not None:
+            return
+        with self._init_lock:
+            if self.dataset is not None and self.engine.bundle is not None:
+                return
+            self.initialize()
 
     def initialize(self) -> None:
         try:
-            ensure_demo_user(self.db)
+            self.ensure_auth_ready()
             csv_path = resolve_csv_path(self.explicit_data_path)
             logger.info("Loading dataset from %s", csv_path)
             self.dataset = load_and_validate_csv(csv_path)
@@ -186,7 +201,10 @@ def create_app(settings: Settings | None = None, data_path: str | Path | None = 
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
-        state.initialize()
+        if os.getenv("VERCEL") or os.getenv("VERCEL_ENV"):
+            state.ensure_auth_ready()
+        else:
+            state.initialize()
         yield
 
     app = FastAPI(
@@ -232,6 +250,7 @@ def create_app(settings: Settings | None = None, data_path: str | Path | None = 
         return await call_next(request)
 
     def _require_dataset() -> DatasetBundle:
+        state.ensure_initialized()
         if state.dataset is None:
             raise HTTPException(
                 status_code=503,
@@ -325,6 +344,7 @@ def create_app(settings: Settings | None = None, data_path: str | Path | None = 
 
     @app.get("/api/health")
     def health() -> dict[str, Any]:
+        state.ensure_initialized()
         return {
             "ok": state.dataset is not None,
             "error": state.startup_error,

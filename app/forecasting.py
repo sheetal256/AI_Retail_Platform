@@ -99,21 +99,29 @@ class ForecastingBundle:
 class ForecastingEngine:
     """Manages training, caching, evaluation, and horizon predictions."""
 
-    def __init__(self, cache_path: Path, enable_lstm: bool = False) -> None:
+    def __init__(
+        self,
+        cache_path: Path,
+        enable_lstm: bool = False,
+        fallback_cache_path: Path | None = None,
+    ) -> None:
         self.cache_path = Path(cache_path)
+        self.fallback_cache_path = Path(fallback_cache_path) if fallback_cache_path else None
         self.enable_lstm = enable_lstm
         self.bundle: ForecastingBundle | None = None
 
     def fit_or_load(self, df: pd.DataFrame, force_retrain: bool = False) -> ForecastingBundle:
         fp = _compute_dataset_fingerprint(df)
-        if not force_retrain and self.cache_path.exists():
-            try:
-                cached: ForecastingBundle = joblib.load(self.cache_path)
-                if getattr(cached, "fingerprint", None) == fp:
-                    self.bundle = cached
-                    return cached
-            except Exception:
-                pass
+        if not force_retrain:
+            for candidate in (self.cache_path, self.fallback_cache_path):
+                if candidate is not None and candidate.exists():
+                    try:
+                        cached: ForecastingBundle = joblib.load(candidate)
+                        if getattr(cached, "fingerprint", None) == fp:
+                            self.bundle = cached
+                            return cached
+                    except Exception:
+                        pass
 
         bundle = self._train_all(df, fp)
         self.cache_path.parent.mkdir(parents=True, exist_ok=True)

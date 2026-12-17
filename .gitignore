@@ -7,5 +7,9 @@ artifacts/
 *.db
 *.sqlite
 *.joblib
+!data/model_cache.joblib
 .env
 data/*.uploaded.csv
+
+.vercel
+.env*
