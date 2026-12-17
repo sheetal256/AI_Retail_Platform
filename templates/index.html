@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI-Powered Retail Store Intelligence & Transformation Platform</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <link href="/static/css/styles.css" rel="stylesheet">
+</head>
+<body>
+  <!-- Header -->
+  <nav class="navbar navbar-expand-lg navbar-dark bg-dark py-2 px-3">
+    <div class="container-fluid">
+      <div class="d-flex flex-column">
+        <span class="navbar-brand navbar-brand-title mb-0 h5">
+          AI-Powered Retail Store Intelligence Platform
+        </span>
+        <small class="text-secondary" id="headerDatasetMeta">Loading dataset...</small>
+      </div>
+      <div class="d-flex align-items-center gap-2 flex-wrap mt-2 mt-lg-0">
+        <span class="badge bg-secondary" id="assistantModeBadge">Assistant: Checking...</span>
+        <span class="badge bg-primary" id="userProfileBadge">Signed in</span>
+        <button class="btn btn-outline-light btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#auditModal">
+          Data Audit &amp; Limitations
+        </button>
+        <button class="btn btn-outline-info btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#uploadModal">
+          Upload CSV
+        </button>
+        <button class="btn btn-outline-warning btn-sm" type="button" id="btnLogout">
+          Sign Out
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container-fluid py-3 px-3 px-lg-4">
+    <!-- Startup / Global Alert Banner -->
+    <div id="globalErrorBanner" class="alert alert-danger d-none" role="alert"></div>
+
+    <!-- Global Filters -->
+    <section class="filter-bar p-3 mb-3" aria-label="Global dashboard filters">
+      <div class="row g-2 align-items-end">
+        <div class="col-6 col-md-2">
+          <label for="filterDateStart" class="form-label form-label-sm fw-semibold mb-1">Start Date</label>
+          <input type="date" id="filterDateStart" class="form-control form-control-sm">
+        </div>
+        <div class="col-6 col-md-2">
+          <label for="filterDateEnd" class="form-label form-label-sm fw-semibold mb-1">End Date</label>
+          <input type="date" id="filterDateEnd" class="form-control form-control-sm">
+        </div>
+        <div class="col-6 col-md-2">
+          <label for="filterStore" class="form-label form-label-sm fw-semibold mb-1">Store</label>
+          <select id="filterStore" class="form-select form-select-sm"><option value="ALL">All Stores</option></select>
+        </div>
+        <div class="col-6 col-md-2">
+          <label for="filterProduct" class="form-label form-label-sm fw-semibold mb-1">Product</label>
+          <select id="filterProduct" class="form-select form-select-sm"><option value="ALL">All Products</option></select>
+        </div>
+        <div class="col-6 col-md-2">
+          <label for="filterCategory" class="form-label form-label-sm fw-semibold mb-1">Category</label>
+          <select id="filterCategory" class="form-select form-select-sm"><option value="ALL">All Categories</option></select>
+        </div>
+        <div class="col-6 col-md-2">
+          <label for="filterRegion" class="form-label form-label-sm fw-semibold mb-1">Region</label>
+          <select id="filterRegion" class="form-select form-select-sm"><option value="ALL">All Regions</option></select>
+        </div>
+      </div>
+      <div class="d-flex justify-content-between align-items-center mt-2 flex-wrap gap-2">
+        <div class="small text-muted">
+          <span class="provenance-badge prov-observed me-1">Observed CSV</span>
+          <span class="provenance-badge prov-estimate me-1">Model Estimate</span>
+          <span class="provenance-badge prov-rule">Rule / Simulation</span>
+        </div>
+        <div class="d-flex gap-2">
+          <button id="btnApplyFilters" class="btn btn-primary btn-sm" type="button">Apply Filters</button>
+          <button id="btnResetFilters" class="btn btn-outline-secondary btn-sm" type="button">Reset Filters</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <ul class="nav nav-pills mb-3 gap-1 flex-wrap" id="mainTabs" role="tablist">
+      <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-overview" type="button" role="tab">Overview</button></li>
+      <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-inventory" type="button" role="tab">Inventory</button></li>
+      <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-forecasts" type="button" role="tab">Forecasts &amp; Models</button></li>
+      <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-recommendations" type="button" role="tab">Recommendations</button></li>
+      <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-whatif" type="button" role="tab">What-If Simulator</button></li>
+      <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-reports" type="button" role="tab">Reports &amp; PO Drafts</button></li>
+      <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-suppliers" type="button" role="tab">Supplier Comparison</button></li>
+      <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-assistant" type="button" role="tab">Retail Assistant</button></li>
+      <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-alerts" type="button" role="tab">Alerts <span class="badge bg-danger ms-1" id="alertsTabBadge">0</span></button></li>
+      <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-plans" type="button" role="tab">Platform &amp; Plans</button></li>
+    </ul>
+
+    <div class="tab-content">
+      <!-- 1. OVERVIEW -->
+      <section class="tab-pane fade show active" id="tab-overview" role="tabpanel">
+        <div class="row g-3 mb-3" id="overviewKpiRow">
+          <!-- Populated dynamically -->
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-12">
+            <div class="panel-card">
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                <div>
+                  <h6 class="mb-0 fw-bold">Daily Sales &amp; Inventory Trend</h6>
+                  <small class="text-muted">Aggregated across active filters. Optional overlay shows precomputed CSV Demand Forecast (excluded from ML training).</small>
+                </div>
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" id="toggleCsvForecast">
+                  <label class="form-check-label small" for="toggleCsvForecast">Show CSV Reference Forecast</label>
+                </div>
+              </div>
+              <div id="chartOverviewTrend" class="chart-box"></div>
+            </div>
+          </div>
+        </div>
+        <div class="row g-3">
+          <div class="col-lg-6">
+            <div class="panel-card">
+              <h6 class="fw-bold mb-1">Performance by Category &amp; Region</h6>
+              <small class="text-muted d-block mb-2">Total Units Sold (Observed CSV)</small>
+              <div id="chartCategoryRegion" class="chart-box"></div>
+            </div>
+          </div>
+          <div class="col-lg-6">
+            <div class="panel-card">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <div>
+                  <h6 class="fw-bold mb-0">Demand Driver Analysis</h6>
+                  <small class="text-muted">Avg Units Sold per record by external &amp; pricing factor</small>
+                </div>
+                <select id="driverSelector" class="form-select form-select-sm w-auto">
+                  <option value="weather">Weather Condition</option>
+                  <option value="holiday">Holiday / Promotion</option>
+                  <option value="discount">Discount Tiers</option>
+                  <option value="seasonality">Seasonality</option>
+                  <option value="competitor_price">Competitor Price Position</option>
+                </select>
+              </div>
+              <div id="chartDrivers" class="chart-box"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. INVENTORY -->
+      <section class="tab-pane fade" id="tab-inventory" role="tabpanel">
+        <div class="panel-card">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div>
+              <h6 class="fw-bold mb-0">Inventory Health &amp; Stockout Risk Snapshot</h6>
+              <small class="text-muted">Latest observed record per Store &times; Product within filters. Categories/Regions in this CSV vary across dates.</small>
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+              <input type="search" id="inventorySearch" class="form-control form-control-sm" placeholder="Filter by store, product, reason..." style="width: 230px;">
+              <select id="inventoryRiskFilter" class="form-select form-select-sm w-auto">
+                <option value="ALL">All Risk States</option>
+                <option value="CRITICAL_LOW_STOCK">Critical Low Stock</option>
+                <option value="WATCH">Watch</option>
+                <option value="HEALTHY">Healthy</option>
+                <option value="EXCESS_SLOW_MOVING">Excess / Slow-Moving</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-responsive table-responsive-scroll">
+            <table class="table table-hover table-sm align-middle" id="inventoryTable">
+              <thead>
+                <tr>
+                  <th>Store</th>
+                  <th>Product</th>
+                  <th>Latest Date</th>
+                  <th>Category / Region</th>
+                  <th class="text-end">On Hand</th>
+                  <th class="text-end">7d Avg/d</th>
+                  <th class="text-end">30d Avg/d</th>
+                  <th class="text-end">Next-Day Est.</th>
+                  <th class="text-end">Est. Cover (d)</th>
+                  <th>Risk Status</th>
+                  <th class="text-end">Suggested Reorder</th>
+                  <th>Rationale</th>
+                </tr>
+              </thead>
+              <tbody id="inventoryTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. FORECASTS & MODELS -->
+      <section class="tab-pane fade" id="tab-forecasts" role="tabpanel">
+        <div class="panel-card mb-3">
+          <div class="row g-2 align-items-end">
+            <div class="col-6 col-md-2">
+              <label for="fcStore" class="form-label form-label-sm fw-semibold mb-1">Store</label>
+              <select id="fcStore" class="form-select form-select-sm"></select>
+            </div>
+            <div class="col-6 col-md-2">
+              <label for="fcProduct" class="form-label form-label-sm fw-semibold mb-1">Product</label>
+              <select id="fcProduct" class="form-select form-select-sm"></select>
+            </div>
+            <div class="col-6 col-md-2">
+              <label for="fcHorizon" class="form-label form-label-sm fw-semibold mb-1">Horizon</label>
+              <select id="fcHorizon" class="form-select form-select-sm">
+                <option value="7">7 Days</option>
+                <option value="14" selected>14 Days</option>
+                <option value="30">30 Days</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-3">
+              <label for="fcModel" class="form-label form-label-sm fw-semibold mb-1">Model</label>
+              <select id="fcModel" class="form-select form-select-sm">
+                <option value="xgboost_strict">XGBoost (Past-Only Horizon)</option>
+                <option value="random_forest">Random Forest (Past-Only)</option>
+                <option value="mlp_nn">Neural Network MLP (Past-Only)</option>
+                <option value="baseline_ma30">Baseline (30-Day Moving Avg)</option>
+                <option value="xgboost_stock_aware">XGBoost (Opening-Stock-Aware)</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-2">
+              <label for="fcHoliday" class="form-label form-label-sm fw-semibold mb-1">Future Promo Assumption</label>
+              <select id="fcHoliday" class="form-select form-select-sm">
+                <option value="0" selected>Regular Days (0)</option>
+                <option value="1">Holiday/Promo Active (1)</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-1">
+              <button id="btnRunForecast" class="btn btn-primary btn-sm w-100" type="button">Run</button>
+            </div>
+          </div>
+          <div id="fcAssumptionsNote" class="alert alert-light border mt-2 mb-0 py-2 small"></div>
+          <div id="chartForecast" class="chart-box mt-2"></div>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-lg-8">
+            <div class="panel-card h-100">
+              <h6 class="fw-bold mb-1">Chronological Demand Model Scorecard</h6>
+              <small class="text-muted d-block mb-2" id="splitDatesText"></small>
+              <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle mb-2">
+                  <thead class="table-light">
+                    <tr>
+                      <th>Model</th>
+                      <th>Feature Scope</th>
+                      <th class="text-end">Val MAE</th>
+                      <th class="text-end">Val RMSE</th>
+                      <th class="text-end">Test MAE</th>
+                      <th class="text-end">Test RMSE</th>
+                    </tr>
+                  </thead>
+                  <tbody id="modelMetricsBody"></tbody>
+                </table>
+              </div>
+              <div class="small text-muted" id="lstmStatusNote"></div>
+            </div>
+          </div>
+          <div class="col-lg-4">
+            <div class="panel-card h-100">
+              <h6 class="fw-bold mb-1">Stockout / Low Ending-Stock Classifier</h6>
+              <div id="stockoutMetricsBox" class="small"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. RECOMMENDATIONS -->
+      <section class="tab-pane fade" id="tab-recommendations" role="tabpanel">
+        <div class="panel-card mb-3">
+          <div class="row g-2 align-items-end">
+            <div class="col-6 col-md-2">
+              <label for="recLeadTime" class="form-label form-label-sm fw-semibold mb-1">Assumed Lead Time (d)</label>
+              <input type="number" id="recLeadTime" class="form-control form-control-sm" value="3" min="0" max="60" step="0.5">
+            </div>
+            <div class="col-6 col-md-2">
+              <label for="recSafetyDays" class="form-label form-label-sm fw-semibold mb-1">Safety Buffer (d)</label>
+              <input type="number" id="recSafetyDays" class="form-control form-control-sm" value="1.5" min="0" max="30" step="0.5">
+            </div>
+            <div class="col-6 col-md-2">
+              <label for="recTargetCover" class="form-label form-label-sm fw-semibold mb-1">Target Cycle Cover (d)</label>
+              <input type="number" id="recTargetCover" class="form-control form-control-sm" value="7" min="1" max="60" step="1">
+            </div>
+            <div class="col-6 col-md-3">
+              <button id="btnRecalculateRecs" class="btn btn-primary btn-sm" type="button">Recalculate Recommendations</button>
+            </div>
+            <div class="col-12 col-md-3 text-md-end">
+              <button id="btnCreatePoFromRecs" class="btn btn-success btn-sm" type="button">Save Selected as PO Draft</button>
+            </div>
+          </div>
+          <div class="small text-muted mt-2" id="recAssumptionsBanner"></div>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-lg-7">
+            <div class="panel-card">
+              <h6 class="fw-bold mb-2">Editable Reorder Recommendations <span class="provenance-badge prov-rule">Rule Estimate</span></h6>
+              <div class="table-responsive table-responsive-scroll">
+                <table class="table table-sm table-hover align-middle">
+                  <thead>
+                    <tr>
+                      <th><input type="checkbox" id="selectAllReorders" title="Select top items"></th>
+                      <th>Store / Product</th>
+                      <th class="text-end">On Hand</th>
+                      <th class="text-end">30d Avg/d</th>
+                      <th>Risk</th>
+                      <th style="width: 110px;">Draft Qty</th>
+                      <th>Rationale</th>
+                    </tr>
+                  </thead>
+                  <tbody id="reordersBody"></tbody>
+                </table>
+              </div>
+              <div class="mt-2">
+                <label for="poManagerNotes" class="form-label form-label-sm fw-semibold mb-1">PO Draft Notes (Optional)</label>
+                <input type="text" id="poManagerNotes" class="form-control form-control-sm" placeholder="e.g., Weekly replenishment review pending supplier confirmation">
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-5 d-flex flex-column gap-3">
+            <div class="panel-card">
+              <h6 class="fw-bold mb-2">Conserved Inter-Store Stock Transfers <span class="provenance-badge prov-rule">Rule Estimate</span></h6>
+              <div class="table-responsive" style="max-height: 240px; overflow-y: auto;">
+                <table class="table table-sm align-middle">
+                  <thead>
+                    <tr><th>Product</th><th>Route</th><th class="text-end">Qty</th><th>Balance Rationale</th></tr>
+                  </thead>
+                  <tbody id="transfersBody"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="panel-card">
+              <h6 class="fw-bold mb-2">Excess &amp; Slow-Moving Inventory</h6>
+              <div class="table-responsive" style="max-height: 240px; overflow-y: auto;">
+                <table class="table table-sm align-middle">
+                  <thead>
+                    <tr><th>Store / Product</th><th class="text-end">Cover (d)</th><th>Suggested Action</th></tr>
+                  </thead>
+                  <tbody id="slowMovingBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. WHAT-IF SIMULATOR -->
+      <section class="tab-pane fade" id="tab-whatif" role="tabpanel">
+        <div class="alert alert-warning py-2 small fw-semibold mb-3">
+          Simulation Only (Not a Guarantee): Estimates rely on historical 30-day baseline demand, a conservative -0.4 price elasticity assumption, and your parameter overrides.
+        </div>
+        <div class="row g-3">
+          <div class="col-lg-4">
+            <div class="panel-card">
+              <h6 class="fw-bold mb-3">Scenario Parameters</h6>
+              <div class="mb-2">
+                <label class="form-label form-label-sm fw-semibold" for="wiStore">Store Scope</label>
+                <select id="wiStore" class="form-select form-select-sm"><option value="ALL">All Stores</option></select>
+              </div>
+              <div class="mb-2">
+                <label class="form-label form-label-sm fw-semibold" for="wiProduct">Product Scope</label>
+                <select id="wiProduct" class="form-select form-select-sm"><option value="ALL">All Products</option></select>
+              </div>
+              <div class="mb-2">
+                <label class="form-label form-label-sm fw-semibold" for="wiHorizon">Simulation Horizon (Days)</label>
+                <input type="number" id="wiHorizon" class="form-control form-control-sm" value="14" min="1" max="90">
+              </div>
+              <div class="mb-2">
+                <label class="form-label form-label-sm fw-semibold" for="wiDiscount">Simulated Discount (%): <span id="wiDiscountVal">10</span>%</label>
+                <input type="range" id="wiDiscount" class="form-range" min="0" max="50" step="5" value="10">
+              </div>
+              <div class="mb-2">
+                <label class="form-label form-label-sm fw-semibold" for="wiDemandMult">Demand Assumption (%): <span id="wiDemandMultVal">100</span>%</label>
+                <input type="range" id="wiDemandMult" class="form-range" min="50" max="200" step="5" value="100">
+              </div>
+              <div class="mb-2">
+                <label class="form-label form-label-sm fw-semibold" for="wiPriceDelta">List Price Change (%): <span id="wiPriceDeltaVal">0</span>%</label>
+                <input type="range" id="wiPriceDelta" class="form-range" min="-30" max="30" step="2" value="0">
+              </div>
+              <div class="mb-3">
+                <label class="form-label form-label-sm fw-semibold" for="wiReorderAdd">Added Reorder / Stock Allocation (Units)</label>
+                <input type="number" id="wiReorderAdd" class="form-control form-control-sm" value="500" min="0" max="100000" step="50">
+              </div>
+              <button id="btnRunWhatIf" class="btn btn-primary btn-sm w-100" type="button">Run What-If Simulation</button>
+            </div>
+          </div>
+          <div class="col-lg-8">
+            <div class="panel-card h-100">
+              <div class="row g-2 mb-3" id="whatIfCards"></div>
+              <div id="chartWhatIf" class="chart-box"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. REPORTS & PURCHASE ORDERS -->
+      <section class="tab-pane fade" id="tab-reports" role="tabpanel">
+        <div class="row g-3">
+          <div class="col-lg-6">
+            <div class="panel-card h-100">
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <div>
+                  <h6 class="fw-bold mb-0">Business Reports (Filtered Scope)</h6>
+                  <small class="text-muted">Generate daily, weekly, or monthly CSV / printable HTML summaries.</small>
+                </div>
+                <div class="d-flex gap-2">
+                  <select id="reportPeriod" class="form-select form-select-sm w-auto">
+                    <option value="daily">Daily</option>
+                    <option value="weekly" selected>Weekly</option>
+                    <option value="monthly">Monthly</option>
+                  </select>
+                  <button id="btnPreviewReport" class="btn btn-primary btn-sm" type="button">Generate</button>
+                  <button id="btnDownloadReportCsv" class="btn btn-outline-secondary btn-sm" type="button">CSV</button>
+                  <button id="btnDownloadReportHtml" class="btn btn-outline-secondary btn-sm" type="button">HTML</button>
+                </div>
+              </div>
+              <div id="reportSummaryBox" class="small mb-2"></div>
+              <div id="reportNarrativeBox" class="small mb-2"></div>
+              <div class="table-responsive" style="max-height: 320px; overflow-y: auto;">
+                <table class="table table-sm table-striped">
+                  <thead>
+                    <tr><th>Period</th><th class="text-end">Sold</th><th class="text-end">Ordered</th><th class="text-end">Avg Inv</th><th class="text-end">Est. Gross Rev*</th></tr>
+                  </thead>
+                  <tbody id="reportTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-6">
+            <div class="panel-card h-100">
+              <h6 class="fw-bold mb-1">Purchase Order Drafts (Human Approval Required)</h6>
+              <small class="text-muted d-block mb-3">Drafts are stored locally in SQLite and are never sent automatically. Supplier &amp; unit cost fields remain marked as not provided.</small>
+              <div id="poDraftsList" class="d-flex flex-column gap-2"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. RETAIL ASSISTANT -->
+      <section class="tab-pane fade" id="tab-assistant" role="tabpanel">
+        <div class="panel-card">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+            <div>
+              <h6 class="fw-bold mb-0">Grounded Retail Assistant</h6>
+              <small class="text-muted">Answers strictly from active filtered CSV metrics, forecasts, and rule estimates.</small>
+            </div>
+            <div class="d-flex gap-1 flex-wrap">
+              <button class="btn btn-outline-primary btn-sm assistant-chip" type="button">Summarize current store performance</button>
+              <button class="btn btn-outline-primary btn-sm assistant-chip" type="button">Which products have critical stockout risk?</button>
+              <button class="btn btn-outline-primary btn-sm assistant-chip" type="button">Explain forecast accuracy and models</button>
+              <button class="btn btn-outline-primary btn-sm assistant-chip" type="button">Suggest stock transfers between stores</button>
+              <button class="btn btn-outline-primary btn-sm assistant-chip" type="button">How do weather, holidays, and discounts affect sales?</button>
+            </div>
+          </div>
+          <div id="chatHistory" class="chat-history mb-3">
+            <div class="chat-msg chat-assistant">Hello! Ask me about current sales, inventory risks, reorder or transfer recommendations, demand drivers, or model accuracy. I will only report verified metrics from the loaded CSV and clearly flag estimates or unavailable fields (such as supplier or profit margin).</div>
+          </div>
+          <form id="assistantForm" class="d-flex gap-2">
+            <input type="text" id="assistantInput" class="form-control" placeholder="Ask a question (e.g., What are the top low-stock risks in S001?)" required>
+            <button class="btn btn-primary" type="submit" id="btnAskAssistant">Send</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- 8. ALERTS -->
+      <section class="tab-pane fade" id="tab-alerts" role="tabpanel">
+        <div class="panel-card mb-3">
+          <div class="row g-2 align-items-end">
+            <div class="col-6 col-md-2">
+              <label for="alertLowCover" class="form-label form-label-sm fw-semibold mb-1">Low Cover Threshold (d)</label>
+              <input type="number" id="alertLowCover" class="form-control form-control-sm" step="0.5" min="0.5" max="30">
+            </div>
+            <div class="col-6 col-md-2">
+              <label for="alertExcessCover" class="form-label form-label-sm fw-semibold mb-1">Excess Cover Threshold (d)</label>
+              <input type="number" id="alertExcessCover" class="form-control form-control-sm" step="1" min="2" max="180">
+            </div>
+            <div class="col-6 col-md-2">
+              <label for="alertDemandPct" class="form-label form-label-sm fw-semibold mb-1">Demand Change (%)</label>
+              <input type="number" id="alertDemandPct" class="form-control form-control-sm" step="5" min="5" max="300">
+            </div>
+            <div class="col-6 col-md-3">
+              <button id="btnSaveAlertSettings" class="btn btn-primary btn-sm" type="button">Save Thresholds</button>
+            </div>
+            <div class="col-12 col-md-3">
+              <select id="alertStatusFilter" class="form-select form-select-sm">
+                <option value="active">Show Active Alerts</option>
+                <option value="ALL">Show All (incl. Acknowledged/Dismissed)</option>
+                <option value="acknowledged">Acknowledged Only</option>
+                <option value="dismissed">Dismissed Only</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="panel-card">
+          <div class="table-responsive table-responsive-scroll">
+            <table class="table table-sm table-hover align-middle">
+              <thead>
+                <tr><th>Type</th><th>Severity</th><th>Store / Product</th><th class="text-end">On Hand</th><th class="text-end">Cover (d)</th><th>Reason</th><th>Status</th><th>Actions</th></tr>
+              </thead>
+              <tbody id="alertsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9. SUPPLIER COMPARISON (USER-PROVIDED SECONDARY QUOTES / CSV) -->
+      <section class="tab-pane fade" id="tab-suppliers" role="tabpanel">
+        <div class="alert alert-info py-2 small mb-3">
+          <strong>Secondary Data Module:</strong> The primary CSV (<code>retail_store_inventory.csv</code>) does not include supplier names, unit costs, lead times, or MOQs. Enter vendor quotes below or upload your own secondary Supplier CSV to score suppliers against your primary dataset's selling prices and demand.
+        </div>
+        <div class="row g-3">
+          <div class="col-lg-4">
+            <div class="panel-card mb-3">
+              <h6 class="fw-bold mb-2">Add Supplier Quote</h6>
+              <form id="supplierQuoteForm" class="d-flex flex-column gap-2">
+                <div>
+                  <label class="form-label form-label-sm fw-semibold mb-1" for="supProduct">Product ID</label>
+                  <select id="supProduct" class="form-select form-select-sm"></select>
+                </div>
+                <div>
+                  <label class="form-label form-label-sm fw-semibold mb-1" for="supName">Supplier Name</label>
+                  <input type="text" id="supName" class="form-control form-control-sm" placeholder="Enter vendor name" required>
+                </div>
+                <div class="row g-2">
+                  <div class="col-6">
+                    <label class="form-label form-label-sm fw-semibold mb-1" for="supCost">Unit Cost ($)</label>
+                    <input type="number" id="supCost" class="form-control form-control-sm" step="0.01" min="0.01" required>
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label form-label-sm fw-semibold mb-1" for="supLead">Lead Time (d)</label>
+                    <input type="number" id="supLead" class="form-control form-control-sm" step="0.5" min="0" value="3" required>
+                  </div>
+                </div>
+                <div class="row g-2">
+                  <div class="col-6">
+                    <label class="form-label form-label-sm fw-semibold mb-1" for="supMoq">MOQ (Units)</label>
+                    <input type="number" id="supMoq" class="form-control form-control-sm" min="1" value="50" required>
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label form-label-sm fw-semibold mb-1" for="supOnTime">On-Time Rate (%)</label>
+                    <input type="number" id="supOnTime" class="form-control form-control-sm" min="0" max="100" step="0.5" value="95" required>
+                  </div>
+                </div>
+                <div>
+                  <label class="form-label form-label-sm fw-semibold mb-1" for="supNotes">Notes (Optional)</label>
+                  <input type="text" id="supNotes" class="form-control form-control-sm" placeholder="Payment terms or region">
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm mt-1">Save Quote Locally</button>
+              </form>
+            </div>
+            <div class="panel-card">
+              <h6 class="fw-bold mb-2">Upload Secondary Supplier CSV</h6>
+              <p class="small text-muted mb-2">Download the headers-only template, fill in your real vendor quotes, and upload to compare.</p>
+              <a href="/api/suppliers/template" class="btn btn-outline-secondary btn-sm mb-2" target="_blank">Download Blank CSV Template</a>
+              <input type="file" id="supplierCsvInput" accept=".csv" class="form-control form-control-sm mb-2">
+              <button id="btnUploadSupplierCsv" type="button" class="btn btn-outline-primary btn-sm w-100">Upload Supplier CSV</button>
+              <div id="supplierUploadMsg" class="small mt-2"></div>
+            </div>
+          </div>
+          <div class="col-lg-8">
+            <div class="panel-card h-100">
+              <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-3">
+                <div>
+                  <h6 class="fw-bold mb-0">Weighted Supplier Scorecard</h6>
+                  <small class="text-muted">Compares Unit Cost (50%), Lead Time (25%), On-Time Reliability (25%), and MOQ fit.</small>
+                </div>
+                <div class="d-flex gap-2 align-items-end">
+                  <div>
+                    <label class="form-label form-label-sm mb-1" for="supCompareProduct">Filter Product</label>
+                    <select id="supCompareProduct" class="form-select form-select-sm"><option value="ALL">All Products</option></select>
+                  </div>
+                  <div>
+                    <label class="form-label form-label-sm mb-1" for="supOrderQty">Planned Qty</label>
+                    <input type="number" id="supOrderQty" class="form-control form-control-sm" value="150" min="1" style="width: 100px;">
+                  </div>
+                  <button id="btnRefreshSupplierCompare" class="btn btn-primary btn-sm" type="button">Compare</button>
+                </div>
+              </div>
+              <div id="supplierCompareEmpty" class="alert alert-light border small d-none"></div>
+              <div class="table-responsive table-responsive-scroll">
+                <table class="table table-sm table-hover align-middle">
+                  <thead>
+                    <tr>
+                      <th>Product</th>
+                      <th>Supplier</th>
+                      <th class="text-end">Unit Cost</th>
+                      <th class="text-end">Ref Sell Price</th>
+                      <th class="text-end">Est. Margin</th>
+                      <th class="text-end">Lead (d)</th>
+                      <th class="text-end">MOQ</th>
+                      <th class="text-end">On-Time</th>
+                      <th class="text-end">Est. PO Cost</th>
+                      <th class="text-end">Score</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="supplierCompareBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 10. PLATFORM & PLANS (WEBSITE SHOWCASE + INTEGRATIONS STATUS) -->
+      <section class="tab-pane fade" id="tab-plans" role="tabpanel">
+        <div class="panel-card mb-3">
+          <div class="row align-items-center g-3">
+            <div class="col-lg-8">
+              <span class="badge bg-primary mb-2">AI-Powered Retail Store Intelligence</span>
+              <h4 class="fw-bold mb-2">Prevent Overstocking, Eliminate Stockouts, and Make Smarter Purchasing Decisions</h4>
+              <p class="text-muted mb-0">Built for <strong>Grocery Stores</strong>, <strong>Supermarkets</strong>, and <strong>Clothing Retailers</strong>. Combines time-series demand forecasting, stockout risk detection, conserved inter-store transfers, natural-language reporting, and manager-approved Purchase Order drafts.</p>
+            </div>
+            <div class="col-lg-4">
+              <div class="border rounded p-3 bg-light small">
+                <div class="fw-bold mb-1">Active Prototype Coverage (From CSV)</div>
+                <div id="plansCoverageStats">Loading dataset stats...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h6 class="fw-bold mb-2">Subscription + Premium Analytics (Product Showcase — Prototype Only, No Payment Integration)</h6>
+        <div class="row g-3 mb-3">
+          <div class="col-md-4">
+            <div class="panel-card h-100">
+              <span class="badge bg-light text-dark border mb-2">Tier 1 • Single-Store</span>
+              <h5 class="fw-bold">Starter Local</h5>
+              <p class="small text-muted">Ideal for independent grocery &amp; boutique clothing shops.</p>
+              <ul class="small ps-3 mb-0">
+                <li>CSV Inventory &amp; Sales Dashboard</li>
+                <li>Low-Stock &amp; Excess Inventory Alerts</li>
+                <li>Local Grounded Assistant (No API key)</li>
+                <li>Daily/Weekly/Monthly CSV &amp; HTML Reports</li>
+              </ul>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="panel-card h-100 border-primary">
+              <span class="badge bg-primary mb-2">Tier 2 • Multi-Store AI</span>
+              <h5 class="fw-bold">Pro Premium Analytics</h5>
+              <p class="small text-muted">Built for supermarkets &amp; multi-branch retail chains.</p>
+              <ul class="small ps-3 mb-0">
+                <li>Random Forest, XGBoost &amp; Neural Net Forecasts</li>
+                <li>Conserved Inter-Store Stock Transfers</li>
+                <li>What-If Discount &amp; Allocation Simulator</li>
+                <li>Supplier Comparison Scorecard &amp; PO Drafts</li>
+              </ul>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="panel-card h-100">
+              <span class="badge bg-dark mb-2">Tier 3 • Connected Ops</span>
+              <h5 class="fw-bold">Enterprise Roadmap</h5>
+              <p class="small text-muted">Future production connectors via environment config.</p>
+              <ul class="small ps-3 mb-0">
+                <li>Optional External LLM API (<code>OPENAI_API_KEY</code>)</li>
+                <li>Optional Deep Learning LSTM (<code>ENABLE_LSTM</code>)</li>
+                <li>POS / ERP Live Inventory Sync (Roadmap)</li>
+                <li>External Weather &amp; Vendor EDI Connectors (Roadmap)</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-lg-6">
+            <div class="panel-card h-100">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0">Live Integrations &amp; API Key Status (Server-Side Safe)</h6>
+                <button id="btnTestLlm" class="btn btn-outline-primary btn-sm" type="button">Test LLM Connection</button>
+              </div>
+              <p class="small text-muted mb-2">API keys are read exclusively server-side from <code>.env</code> (see <code>.env.example</code>) and are never exposed to the browser.</p>
+              <div id="integrationsStatusBox" class="small mb-2">Loading...</div>
+              <div id="llmTestResult" class="small"></div>
+            </div>
+          </div>
+
+          <div class="col-lg-6">
+            <div class="panel-card h-100">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0">Future Implementation Blueprints &amp; Dry-Run Tools</h6>
+                <a href="/api/roadmap/mysql-schema" class="btn btn-outline-secondary btn-sm" target="_blank">Download MySQL DDL (.sql)</a>
+              </div>
+              <p class="small text-muted mb-2">Test a sample POS/ERP inventory webhook event against the platform schema (dry-run validation only; does not modify CSV data).</p>
+              <form id="posDryRunForm" class="row g-2 align-items-end">
+                <div class="col-4">
+                  <label class="form-label form-label-sm mb-1" for="posStore">Store ID</label>
+                  <input type="text" id="posStore" class="form-control form-control-sm" value="S001" required>
+                </div>
+                <div class="col-4">
+                  <label class="form-label form-label-sm mb-1" for="posProd">Product ID</label>
+                  <input type="text" id="posProd" class="form-control form-control-sm" value="P0001" required>
+                </div>
+                <div class="col-4">
+                  <label class="form-label form-label-sm mb-1" for="posSold">Units Sold</label>
+                  <input type="number" id="posSold" class="form-control form-control-sm" value="45" min="0" required>
+                </div>
+                <div class="col-4">
+                  <label class="form-label form-label-sm mb-1" for="posInv">Inventory</label>
+                  <input type="number" id="posInv" class="form-control form-control-sm" value="120" min="0" required>
+                </div>
+                <div class="col-4">
+                  <label class="form-label form-label-sm mb-1" for="posPrice">Price ($)</label>
+                  <input type="number" id="posPrice" class="form-control form-control-sm" value="35.00" step="0.01" min="0" required>
+                </div>
+                <div class="col-4">
+                  <button type="submit" class="btn btn-primary btn-sm w-100">Validate POS Event</button>
+                </div>
+              </form>
+              <div id="posDryRunResult" class="small mt-2"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Data Audit Modal -->
+  <div class="modal fade" id="auditModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Dataset Audit, Methodology &amp; Limitations</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body small" id="auditModalBody">Loading...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upload CSV Modal -->
+  <div class="modal fade" id="uploadModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Upload Compatible Retail Inventory CSV</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="small text-muted">Upload a `.csv` file (max 25 MB) matching the 15-column schema (`Date`, `Store ID`, `Product ID`, `Category`, `Region`, `Inventory Level`, `Units Sold`, `Units Ordered`, `Demand Forecast`, `Price`, `Discount`, `Weather Condition`, `Holiday/Promotion`, `Competitor Pricing`, `Seasonality`).</p>
+          <input type="file" id="csvUploadInput" accept=".csv" class="form-control form-control-sm mb-2">
+          <div id="uploadStatusMsg" class="small"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-primary btn-sm" id="btnConfirmUpload">Validate &amp; Load</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/static/js/dashboard.js"></script>
+</body>
+</html>

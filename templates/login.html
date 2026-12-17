@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign In — AI-Powered Retail Store Intelligence Platform</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/static/css/styles.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+  <div class="container py-5">
+    <div class="row justify-content-center align-items-center g-4">
+      <div class="col-lg-6">
+        <span class="badge bg-primary mb-2">Capstone Decision-Support Platform</span>
+        <h2 class="fw-bold mb-3">AI-Powered Retail Store Intelligence &amp; Transformation Platform</h2>
+        <p class="text-muted mb-3">
+          Built for <strong>Grocery Stores</strong>, <strong>Supermarkets</strong>, and <strong>Clothing Retailers</strong> to monitor inventory health, forecast demand, detect stockout risks, simulate pricing scenarios, compare supplier quotes, and prepare purchase order drafts.
+        </p>
+        <div class="card border-0 shadow-sm mb-3">
+          <div class="card-body small">
+            <h6 class="fw-bold mb-2">Local Demo Manager Account (Pre-Seeded in SQLite)</h6>
+            <div class="mb-1"><strong>Email:</strong> <code id="demoEmailText">{{ demo_email }}</code></div>
+            <div class="mb-2"><strong>Password:</strong> <code id="demoPassText">{{ demo_password }}</code></div>
+            <button type="button" id="btnFillDemo" class="btn btn-outline-primary btn-sm">Fill Demo Credentials</button>
+          </div>
+        </div>
+        <div class="small text-muted">
+          Passwords are salted and hashed locally with PBKDF2-SHA256 in SQLite (`artifacts/retail_platform.db`).
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="card shadow-sm border-0">
+          <div class="card-body p-4">
+            <ul class="nav nav-pills nav-fill mb-3" role="tablist">
+              <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="tabSignInBtn" data-bs-toggle="pill" data-bs-target="#paneSignIn" type="button" role="tab">Sign In</button>
+              </li>
+              <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tabRegisterBtn" data-bs-toggle="pill" data-bs-target="#paneRegister" type="button" role="tab">Create Account</button>
+              </li>
+            </ul>
+
+            <div id="authErrorBox" class="alert alert-danger py-2 small d-none" role="alert"></div>
+
+            <div class="tab-content">
+              <div class="tab-pane fade show active" id="paneSignIn" role="tabpanel">
+                <form id="loginForm" class="d-flex flex-column gap-3">
+                  <div>
+                    <label for="loginEmail" class="form-label form-label-sm fw-semibold">Email</label>
+                    <input type="email" id="loginEmail" class="form-control" required placeholder="manager@retailai.local">
+                  </div>
+                  <div>
+                    <label for="loginPassword" class="form-label form-label-sm fw-semibold">Password</label>
+                    <input type="password" id="loginPassword" class="form-control" required placeholder="Enter password">
+                  </div>
+                  <button type="submit" class="btn btn-primary w-100">Sign In to Dashboard</button>
+                </form>
+              </div>
+
+              <div class="tab-pane fade" id="paneRegister" role="tabpanel">
+                <form id="registerForm" class="d-flex flex-column gap-2">
+                  <div>
+                    <label for="regName" class="form-label form-label-sm fw-semibold mb-1">Full Name</label>
+                    <input type="text" id="regName" class="form-control form-control-sm" required placeholder="e.g., Asha Patel">
+                  </div>
+                  <div>
+                    <label for="regEmail" class="form-label form-label-sm fw-semibold mb-1">Work Email</label>
+                    <input type="email" id="regEmail" class="form-control form-control-sm" required placeholder="asha@store.local">
+                  </div>
+                  <div>
+                    <label for="regRole" class="form-label form-label-sm fw-semibold mb-1">Role</label>
+                    <select id="regRole" class="form-select form-select-sm">
+                      <option value="Store Manager">Store Manager</option>
+                      <option value="Inventory Analyst">Inventory Analyst</option>
+                      <option value="Store Owner">Store Owner</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="regPassword" class="form-label form-label-sm fw-semibold mb-1">Password (min 6 chars)</label>
+                    <input type="password" id="regPassword" class="form-control form-control-sm" minlength="6" required>
+                  </div>
+                  <button type="submit" class="btn btn-success btn-sm mt-2 w-100">Create Account &amp; Enter</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    function showAuthError(msg) {
+      const box = document.getElementById("authErrorBox");
+      if (!msg) {
+        box.classList.add("d-none");
+        box.textContent = "";
+      } else {
+        box.classList.remove("d-none");
+        box.textContent = msg;
+      }
+    }
+
+    document.getElementById("btnFillDemo").addEventListener("click", () => {
+      document.getElementById("loginEmail").value = document.getElementById("demoEmailText").textContent.trim();
+      document.getElementById("loginPassword").value = document.getElementById("demoPassText").textContent.trim();
+      document.getElementById("tabSignInBtn").click();
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      showAuthError(null);
+      try {
+        const res = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: document.getElementById("loginEmail").value,
+            password: document.getElementById("loginPassword").value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Login failed");
+        window.location.href = "/";
+      } catch (err) {
+        showAuthError(err.message);
+      }
+    });
+
+    document.getElementById("registerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      showAuthError(null);
+      try {
+        const res = await fetch("/api/auth/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            full_name: document.getElementById("regName").value,
+            email: document.getElementById("regEmail").value,
+            role: document.getElementById("regRole").value,
+            password: document.getElementById("regPassword").value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Registration failed");
+        window.location.href = "/";
+      } catch (err) {
+        showAuthError(err.message);
+      }
+    });
+  </script>
+</body>
+</html>
