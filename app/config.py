@@ -14,14 +14,31 @@ SUPPLIED_CSV_PATH = Path(r"C:\Users\gaura\Downloads\retail_store_inventory.csv")
 LOCAL_CSV_PATH = BASE_DIR / "data" / "retail_store_inventory.csv"
 
 
+def _default_artifacts_dir() -> Path:
+    if os.getenv("VERCEL") or os.getenv("VERCEL_ENV"):
+        return Path("/tmp/retail_platform_artifacts")
+    return BASE_DIR / "artifacts"
+
+
+DEFAULT_ARTIFACTS_DIR = _default_artifacts_dir()
+
+
 @dataclass(frozen=True)
 class Settings:
     """Application settings loaded from environment variables with safe defaults."""
 
     base_dir: Path = BASE_DIR
-    artifacts_dir: Path = BASE_DIR / "artifacts"
-    sqlite_db_path: Path = BASE_DIR / os.getenv("SQLITE_DB_PATH", "artifacts/retail_platform.db")
-    model_cache_path: Path = BASE_DIR / os.getenv("MODEL_CACHE_PATH", "artifacts/model_cache.joblib")
+    artifacts_dir: Path = DEFAULT_ARTIFACTS_DIR
+    sqlite_db_path: Path = (
+        BASE_DIR / os.getenv("SQLITE_DB_PATH")
+        if os.getenv("SQLITE_DB_PATH")
+        else DEFAULT_ARTIFACTS_DIR / "retail_platform.db"
+    )
+    model_cache_path: Path = (
+        BASE_DIR / os.getenv("MODEL_CACHE_PATH")
+        if os.getenv("MODEL_CACHE_PATH")
+        else DEFAULT_ARTIFACTS_DIR / "model_cache.joblib"
+    )
     app_host: str = os.getenv("APP_HOST", "127.0.0.1")
     app_port: int = int(os.getenv("APP_PORT", "8000"))
 

@@ -611,7 +611,7 @@ def create_app(settings: Settings | None = None, data_path: str | Path | None = 
         if len(content) > state.settings.max_upload_bytes:
             raise HTTPException(status_code=400, detail="Uploaded CSV exceeds 25 MB size limit.")
 
-        upload_target = state.settings.base_dir / "data" / "uploaded_retail_inventory.csv"
+        upload_target = state.settings.artifacts_dir / "uploaded_retail_inventory.csv"
         upload_target.parent.mkdir(parents=True, exist_ok=True)
         upload_target.write_bytes(content)
 
