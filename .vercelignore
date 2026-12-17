@@ -1,0 +1,15 @@
+.venv/
+.git/
+.pytest_cache/
+.vscode/
+__pycache__/
+*.pyc
+artifacts/
+*.db
+*.sqlite
+*.joblib
+.env
+docs/
+tests/
+data/uploaded_retail_inventory.csv
+data/*.uploaded.csv
